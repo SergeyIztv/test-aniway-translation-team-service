@@ -1,0 +1,69 @@
+services:
+  app:
+    container_name: TestAniwayTranslationTeamService
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: "docker"
+      DB_NAME: "${DB_NAME}"
+      DB_USER: "${DB_USER}"
+      DB_PASSWORD: "${DB_PASSWORD}"
+    depends_on:
+      - database
+      - redis
+    networks:
+      - reversi-network
+    restart: unless-stopped
+  redis:
+    image: redis:7.4.2
+    container_name: redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: always
+  pgadmin:
+    container_name: pgadmin
+    image: "dpage/pgadmin4"
+    restart: always
+    environment:
+      PGADMIN_DEFAULT_EMAIL: "${DB_EMAIL}"
+      PGADMIN_DEFAULT_PASSWORD: "${DB_PASSWORD}"
+    ports:
+      - "8080:80"
+    networks:
+      - reversi-network
+    env_file:
+      - .env
+    volumes:
+      - pgadmin:/var/lib/pgadmin
+
+  database:
+    container_name: "${DB_NAME}"
+    image: "postgres:15-alpine"
+    environment:
+      SPRING_PROFILES_ACTIVE: "docker"
+      POSTGRES_USER: "${DB_USER}"
+      POSTGRES_PASSWORD: "${DB_PASSWORD}"
+      POSTGRES_DB: "${DB_NAME}"
+      PG_DATA: "database:/data/postgres"
+    volumes:
+      - .:/docker-entrypoint-initdb.d
+      - database:/data/postgres
+    ports:
+      - "5431:5432"
+    restart: always
+    networks:
+      - reversi-network
+    env_file:
+      -  .env
+
+volumes:
+  database:
+  pgadmin:
+  redis_data:
+
+networks:
+  reversi-network:
+    driver: bridge
